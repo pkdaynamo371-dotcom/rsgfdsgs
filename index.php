@@ -94,4 +94,4 @@ function uploadImage(string $field, string $prefix): ?string {
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
         return null;
     }
-}
+
