@@ -88,9 +88,10 @@ function safeImageUrl(string $url): string {
 function uploadImage(string $field, string $prefix): ?string {
     if (!isset($_FILES[$field]) || !is_array($_FILES[$field])) {
         return null;
-    }}
+    }
 
     $file = $_FILES[$field];
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
         return null;
     }
+}
