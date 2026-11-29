@@ -9,7 +9,6 @@ error_reporting(0);
 if (!is_dir($upload_dir)) {
     @mkdir($upload_dir, 0755, true);
 }
-}
 
 try {
     $db = new PDO('sqlite:tracker_custom_bg.db');
