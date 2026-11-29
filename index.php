@@ -6,7 +6,7 @@ error_reporting(0);
 
 $upload_dir = 'uploads/';
 if (!is_dir($upload_dir)) {
-    @mkdir($upload_dir, 0755, true);
+    mkdir($upload_dir, 0755, true);
 }
 
 try {
