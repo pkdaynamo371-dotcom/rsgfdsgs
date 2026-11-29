@@ -4,9 +4,11 @@ date_default_timezone_set('Africa/Algiers');
 error_reporting(0);
 @ini_set('display_errors', 0);
 
-$upload_dir = 'uploads/';
+  $upload_dir = 'uploads/';
+
 if (!is_dir($upload_dir)) {
-    mkdir($upload_dir, 0755, true);
+    @mkdir($upload_dir, 0755, true);
+}
 }
 
 try {
