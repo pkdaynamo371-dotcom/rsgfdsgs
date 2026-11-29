@@ -77,20 +77,53 @@ function validHttpUrl(string $url): bool {
     return !isset($parts['user']) && !isset($parts['pass']);
 }
 
-function isWebsiteUrl(string $url): bool {
-    return validHttpUrl($url);
-}
-
-function safeImageUrl(string $url): string {
-    return validHttpUrl($url) ? $url : '';
-}
-
-function uploadImage(string $field, string $prefix): ?string {
+function uploadImage(string $field, string $prefix): ?string
+{
     if (!isset($_FILES[$field]) || !is_array($_FILES[$field])) {
         return null;
     }
 
     $file = $_FILES[$field];
+
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
         return null;
     }
+
+    if (($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
+        throw new RuntimeException('Image upload failed.');
+    }
+
+    if (empty($file['tmp_name']) || !is_uploaded_file($file['tmp_name'])) {
+        throw new RuntimeException('Invalid uploaded file.');
+    }
+
+    if ($file['size'] <= 0 || $file['size'] > MAX_UPLOAD_BYTES) {
+        throw new RuntimeException('Image must be smaller than 5 MB.');
+    }
+
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime = $finfo->file($file['tmp_name']);
+
+    $extensions = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+        'image/gif' => 'gif'
+    ];
+
+    if (!isset($extensions[$mime]) || getimagesize($file['tmp_name']) === false) {
+        throw new RuntimeException('Invalid image format.');
+    }
+
+    if (!is_dir(UPLOAD_DIR) && !mkdir(UPLOAD_DIR, 0755, true)) {
+        throw new RuntimeException('Cannot create uploads directory.');
+    }
+
+    $filename = $prefix . '_' . bin2hex(random_bytes(12)) . '.' . $extensions[$mime];
+
+    if (!move_uploaded_file($file['tmp_name'], UPLOAD_DIR . $filename)) {
+        throw new RuntimeException('Cannot save uploaded image.');
+    }
+
+    return 'uploads/' . $filename;
+}
