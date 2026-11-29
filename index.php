@@ -22,6 +22,13 @@ function e(?string $value): string {
     return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+function textLimit(string $value, int $length): string {
+    if (function_exists('mb_substr')) {
+        return mb_substr($value, 0, $length, 'UTF-8');
+    }
+    return substr($value, 0, $length);
+}
+
 function setFlash(string $message, string $type = 'success'): void {
     $_SESSION['flash'] = ['message' => $message, 'type' => $type];
 }
@@ -48,11 +55,26 @@ function verifyCsrf(): void {
 }
 
 function validHttpUrl(string $url): bool {
+    $url = trim($url);
+    if ($url === '' || strlen($url) > 2048 || preg_match('/[\\r\\n\\t ]/', $url)) {
+        return false;
+    }
     if (!filter_var($url, FILTER_VALIDATE_URL)) {
         return false;
     }
-    $scheme = strtolower((string)parse_url($url, PHP_URL_SCHEME));
-    return in_array($scheme, ['http', 'https'], true);
+
+    $parts = parse_url($url);
+    if (!is_array($parts) || empty($parts['host'])) {
+        return false;
+    }
+
+    $scheme = strtolower((string)($parts['scheme'] ?? ''));
+    if (!in_array($scheme, ['http', 'https'], true)) {
+        return false;
+    }
+
+    // Do not allow embedded credentials in shared links.
+    return !isset($parts['user']) && !isset($parts['pass']);
 }
 
 function isWebsiteUrl(string $url): bool {
@@ -72,25 +94,3 @@ function uploadImage(string $field, string $prefix): ?string {
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
         return null;
     }
-    if (($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
-        throw new RuntimeException('The image upload failed.');
-    }
-    if (($file['size'] ?? 0) <= 0 || $file['size'] > MAX_UPLOAD_BYTES) {
-        throw new RuntimeException('Each image must be smaller than 5 MB.');
-    }
-
-    $finfo = new finfo(FILEINFO_MIME_TYPE);
-    $mime = $finfo->file($file['tmp_name']);
-    $extensions = [
-        'image/jpeg' => 'jpg',
-        'image/png'  => 'png',
-        'image/webp' => 'webp',
-        'image/gif'  => 'gif'
-    ];
-
-    if (!isset($extensions[$mime]) || @getimagesize($file['tmp_name']) === false) {
-        throw new RuntimeException('Only JPG, PNG, WEBP, and GIF images are allowed.');
-    }
-
-    if (!is_dir(UPLOAD_DIR) && !mkdir(UPLOAD_DIR, 0755, true) && !is_dir(UPLOAD_DIR)) {
-        throw new RuntimeException('Could not create the uploads folder.');
